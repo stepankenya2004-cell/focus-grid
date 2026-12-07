@@ -1,6 +1,6 @@
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = "focus-grid:" + new URL(SCOPE).pathname + ":";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

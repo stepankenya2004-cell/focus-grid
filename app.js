@@ -92,6 +92,7 @@ const shuffle = (a) => {
 const seq = (n) => Array.from({ length: n }, (_, i) => i + 1);
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 let data = { ...emptyProgress(), ...loadSettings() };
+const screenHistory = [];
 let view = "home",
   chosen = "classic",
   size = 5,
@@ -342,14 +343,14 @@ function home() {
     b = best(5),
     cs = challenges(),
     a = achievements();
-  return `<div class="panel hero"><div class="grow"><div class="eyebrow">ТВОЯ ЕЖЕДНЕВНАЯ ПРАКТИКА</div><h2>Время сосредоточиться.</h2><p class="muted">Несколько минут для себя. Тренируй визуальный поиск, побивай свои рекорды и открывай новые достижения.</p><button class="btn primary" onclick="launch('classic',5)">Начать тренировку ${ic("arrow")}</button></div><div class="decor">${[7, 3, 8, 2, 1, 6, 9, 4, 5].map((n) => `<i>${n}</i>`).join("")}</div></div><div class="grid3 section">${stat("Лучший результат", b ? fmt(b.ms) : "Нет", "Классика · 5 × 5", "timer")}${stat("Серия", streak() + " дн.", "Лучшая: " + longest() + " дн.", "flame", "orange")}${stat("Достижения", a.filter((b) => b[4] >= b[5]).length + " / " + a.length, "Открытые награды", "trophy", "purple")}</div><div class="grid2 section"><div class="panel"><div class="sectionhead"><h2>Испытания дня</h2><span class="muted small">${cs.filter((c) => c.v >= c.max).length} из ${cs.length}</span></div>${cs.map((c) => challengeHTML(c)).join("")}<button class="btn ghost smallbtn" style="margin-top:10px" onclick="go('daily')">Все испытания ${ic("arrow")}</button></div><div class="stack"><div class="panel"><div class="sectionhead"><h2>Твой уровень</h2><span class="muted small">${data.xp} XP всего</span></div>${rankHTML()}</div><div class="panel"><div class="row between"><h2>Регулярность</h2><span style="color:var(--orange)">${ic("flame")} ${streak()} дн.</span></div>${weekHTML()}<p class="muted small">Каждая завершённая тренировка считается.</p></div></div></div>${section("Динамика результатов", `<div class="panel"><div class="row between"><span class="muted small">Классика · 5 × 5 · секунды</span><button class="btn ghost smallbtn" onclick="go('stats')">Подробнее ${ic("arrow")}</button></div>${chartHTML(h.filter((r) => r.n === 5 && r.mode === "classic").slice(0, 12))}</div>`)}`;
+  return `<div class="panel hero"><div class="grow"><div class="eyebrow">ТВОЯ ЕЖЕДНЕВНАЯ ПРАКТИКА</div><h2>Время сосредоточиться.</h2><p class="muted">Несколько минут для себя. Тренируй визуальный поиск, побивай свои рекорды и открывай новые достижения.</p><button class="btn primary" onclick="go('train')">К тренировке ${ic("arrow")}</button></div><div class="decor">${[7, 3, 8, 2, 1, 6, 9, 4, 5].map((n) => `<i>${n}</i>`).join("")}</div></div><div class="grid3 section">${stat("Лучший результат", b ? fmt(b.ms) : "Нет", "Классика · 5 × 5", "timer")}${stat("Серия", streak() + " дн.", "Лучшая: " + longest() + " дн.", "flame", "orange")}${stat("Достижения", a.filter((b) => b[4] >= b[5]).length + " / " + a.length, "Открытые награды", "trophy", "purple")}</div><div class="grid2 section"><div class="panel"><div class="sectionhead"><h2>Испытания дня</h2><span class="muted small">${cs.filter((c) => c.v >= c.max).length} из ${cs.length}</span></div>${cs.map((c) => challengeHTML(c)).join("")}<button class="btn ghost smallbtn" style="margin-top:10px" onclick="go('daily')">Все испытания ${ic("arrow")}</button></div><div class="stack"><div class="panel"><div class="sectionhead"><h2>Твой уровень</h2><span class="muted small">${data.xp} XP всего</span></div>${rankHTML()}</div><div class="panel"><div class="row between"><h2>Регулярность</h2><span style="color:var(--orange)">${ic("flame")} ${streak()} дн.</span></div>${weekHTML()}<p class="muted small">Каждая завершённая тренировка считается.</p></div></div></div>${section("Динамика результатов", `<div class="panel"><div class="row between"><span class="muted small">Классика · 5 × 5 · секунды</span><button class="btn ghost smallbtn" onclick="go('stats')">Подробнее ${ic("arrow")}</button></div>${chartHTML(h.filter((r) => r.n === 5 && r.mode === "classic").slice(0, 12))}</div>`)}`;
 }
 function dailyView() {
   let cs = challenges();
   return `<div class="panel hero"><div><div class="eyebrow">ЕЖЕДНЕВНЫЕ ЦЕЛИ</div><h2>${cs.filter((c) => c.v >= c.max).length} из 3 выполнено</h2><p class="muted">Испытания обновляются по локальной дате. Награды начисляются автоматически.</p>${bar(cs.filter((c) => c.v >= c.max).length, 3)}</div></div>${section("Сегодня", `<div class="panel">${cs.map((c) => challengeHTML(c, true)).join("")}</div>`)}${section("Регулярность", `<div class="grid2"><div class="panel"><div class="big">${streak()} дней</div><p class="muted">Текущая серия</p>${weekHTML()}</div><div class="panel"><div class="big">${longest()} дней</div><p class="muted">Лучшая серия</p><p style="margin-top:15px">Следующая цель: ${longest() < 7 ? "7" : longest() < 30 ? "30" : "60"} дней подряд.</p></div></div>`)}`;
 }
 function trainView() {
-  return `<div class="panel"><div class="sectionhead"><h2>Режим тренировки</h2><span class="muted small">9 способов играть</span></div><div class="grid3">${modes.map((m) => `<button class="modecard ${chosen === m[0] ? "selected" : ""}" aria-pressed="${chosen === m[0]}" onclick="choose('${m[0]}')">${ic(m[3])}<h3>${m[1]}</h3><p>${m[2]}</p></button>`).join("")}</div><div class="controls" style="margin:20px 0 0"><label>Размер поля <select id="sizeSelect" onchange="size=+this.value">${Array.from(
+  return `<div class="panel"><div class="sectionhead"><h2>Режим тренировки</h2><span class="muted small">9 способов играть</span></div><div class="grid3">${modes.map((m) => `<button class="modecard ${chosen === m[0] ? "selected" : ""}" aria-pressed="${chosen === m[0]}" onclick="choose('${m[0]}')">${ic(m[3])}<h3>${m[1]}</h3><p>${m[2]}</p></button>`).join("")}</div><div class="controls" style="margin:20px 0 0"><label>Размер поля <select id="sizeSelect">${Array.from(
     { length: 12 },
     (_, i) => i + 3,
   )
@@ -359,7 +360,7 @@ function trainView() {
     )
     .join(
       "",
-    )}</select></label><button class="btn primary" onclick="start()">Начать</button><span class="muted small">${chosen === "marathon" ? "Три раунда, до 14 × 14" : chosen === "ghost" ? "Нужен рекорд классики такого размера" : "Время начинается при запуске"}</span></div></div>`;
+    )}</select></label><button class="btn primary" id="startTraining">Начать</button><span class="muted small">${chosen === "marathon" ? "Три раунда, до 14 × 14" : chosen === "ghost" ? "Нужен рекорд классики такого размера" : "Время начинается при запуске"}</span></div></div>`;
 }
 function choose(m) {
   chosen = m;
@@ -367,10 +368,9 @@ function choose(m) {
   render();
 }
 function launch(m, n) {
-  chosen = m;
-  size = n;
+  if (pending || session) return;
   go("train");
-  start();
+  start({ mode: m, n, rememberScreen: false });
 }
 function heatHTML(r) {
   if (!r?.cells || !r.splits?.length)
@@ -396,7 +396,7 @@ function resultView() {
         ? Math.round((100 * r.count) / (r.count + r.errors))
         : 0;
   return `<div class="panel hero"><div><div class="eyebrow">${r.complete ? "ТРЕНИРОВКА ЗАВЕРШЕНА" : "ПОПЫТКА ЗАВЕРШЕНА"}</div><h2>${r.record ? "Новый личный рекорд!" : r.complete ? "Отличная работа." : "Попробуй ещё раз."}</h2><p class="muted">${modeName(r.mode)} · ${r.n} × ${r.n} · +${r.xp + f.extra} XP${f.extra ? " (включая испытания)" : ""}</p>${f.ghostDelta == null ? "" : `<p class="muted">${f.ghostDelta === 0 ? "Вровень с рекордом" : fmt(Math.abs(f.ghostDelta)) + (f.ghostDelta < 0 ? " быстрее рекорда" : " медленнее рекорда")}</p>`}
-    ${f.newLevel ? `<p class="muted">Уровень ${level()} · ${rank()}</p>` : ""}<div class="row"><button class="btn primary" onclick="feedback=null;start()">Повторить</button><button class="btn" onclick="feedback=null;go('stats')">Статистика</button></div></div></div><div class="grid3 section">${stat("Время", fmt(r.ms), "Результат попытки", "timer")}${stat("Точность", acc + "%", r.errors + " ошибок", "target", "green")}${stat("Найдено", r.count, "Правильных нажатий", "grid")}</div>${f.unlocked.length ? section("Новые достижения", `<div class="panel">${f.unlocked.map((a) => `<p class="row" style="padding:8px">${tile(a[3], "orange")} <b>${a[1]}</b><span class="muted small">${a[2]}</span></p>`).join("")}</div>`) : ""}${section("Тепловая карта последнего поля", `<div class="panel">${heatHTML(r)}</div>`)}`;
+    ${f.newLevel ? `<p class="muted">Уровень ${level()} · ${rank()}</p>` : ""}<div class="row"><button class="btn primary" onclick="repeatTraining()">Повторить</button><button class="btn" onclick="go('stats')">Статистика</button></div></div></div><div class="grid3 section">${stat("Время", fmt(r.ms), "Результат попытки", "timer")}${stat("Точность", acc + "%", r.errors + " ошибок", "target", "green")}${stat("Найдено", r.count, "Правильных нажатий", "grid")}</div>${f.unlocked.length ? section("Новые достижения", `<div class="panel">${f.unlocked.map((a) => `<p class="row" style="padding:8px">${tile(a[3], "orange")} <b>${a[1]}</b><span class="muted small">${a[2]}</span></p>`).join("")}</div>`) : ""}${section("Тепловая карта последнего поля", `<div class="panel">${heatHTML(r)}</div>`)}`;
 }
 let statN = 5,
   statMode = "classic";
@@ -515,20 +515,21 @@ function makeRound(n, mode, start) {
   };
 }
 
-function start() {
+function start({ mode = chosen, n = size, rememberScreen = true } = {}) {
   if (session || pending) return;
-  if (chosen === "marathon") size = Math.min(size, 12);
-  const base = best(size);
-  if (chosen === "ghost" && !base) {
+  if (mode === "marathon") n = Math.min(n, 12);
+  const base = best(n);
+  if (mode === "ghost" && !base) {
     notify("Сначала пройди классику на этом размере поля.");
     return;
   }
-  const preview = chosen === "memory";
+  if (rememberScreen) rememberCurrentScreen();
+  const preview = mode === "memory";
   const now = performance.now() + (preview ? 5000 : 0);
   session = {
-    mode: chosen,
-    n: size,
-    r: makeRound(size, chosen, now),
+    mode,
+    n,
+    r: makeRound(n, mode, now),
     round: 1,
     start: now,
     errors: 0,
@@ -538,9 +539,9 @@ function start() {
   };
   if (base) {
     const intervals =
-      base.splits?.length === size * size
+      base.splits?.length === n * n
         ? base.splits
-        : Array(size * size).fill(base.ms / (size * size));
+        : Array(n * n).fill(base.ms / (n * n));
     let total = 0;
     session.ghostTimes = intervals.map((ms) => (total += ms));
   }
@@ -553,13 +554,18 @@ function start() {
   tick();
 }
 
+function repeatTraining() {
+  const { mode, n } = feedback.entry;
+  start({ mode, n, rememberScreen: false });
+}
+
 function gameView() {
   const s = session;
   const n = s.r.n;
   return `<div class="game panel">
     <div class="row between">
       <div><h2>${modeName(s.mode)} · ${n} × ${n}</h2><p id="gameHelp" class="muted small"></p></div>
-      <button class="btn smallbtn" onclick="abortGame()">Выйти</button>
+      <button class="btn smallbtn" onclick="goBack()">Назад</button>
     </div>
     <div class="game-metrics">
       <div><span class="muted small">${s.mode === "sprint" ? "Осталось" : "Время"}</span><b id="clock" class="num">0</b></div>
@@ -697,13 +703,6 @@ function hit(index, cell) {
     );
   }
   syncBoard();
-}
-
-function abortGame() {
-  if (!session || !confirm("Прервать текущую тренировку?")) return;
-  clearInterval(timer);
-  session = null;
-  render();
 }
 
 async function finish(success, ms) {
@@ -968,17 +967,36 @@ async function resetData() {
   }
 }
 
+function rememberCurrentScreen() {
+  screenHistory.push({ view, feedback, scroll: window.scrollY });
+}
+
+function leaveTraining() {
+  if (!session) return true;
+  if (!confirm("Прервать текущую тренировку?")) return false;
+  clearInterval(timer);
+  session = null;
+  return true;
+}
+
 function go(next) {
   if (pending || !ready || view === next) return;
-  if (session) {
-    if (!confirm("Прервать текущую тренировку?")) return;
-    clearInterval(timer);
-    session = null;
-  }
+  const wasPlaying = !!session;
+  if (!leaveTraining()) return;
+  if (!wasPlaying || screenHistory.at(-1)?.view !== view) rememberCurrentScreen();
   feedback = null;
   view = next;
   render();
   window.scrollTo(0, 0);
+}
+
+function goBack() {
+  if (pending || !ready || !screenHistory.length || !leaveTraining()) return;
+  const previous = screenHistory.pop();
+  view = previous.view;
+  feedback = previous.feedback;
+  render();
+  window.scrollTo(0, previous.scroll);
 }
 
 const mobileNav = {
@@ -1021,6 +1039,16 @@ function render() {
   $("content").innerHTML = pending
     ? '<div class="panel" role="status">Сохранение…</div>'
     : pages[view]();
+  const sizeSelect = $("sizeSelect");
+  if (sizeSelect) {
+    sizeSelect.onchange = () => { size = Number(sizeSelect.value); };
+    $("startTraining").onclick = () => {
+      size = Number(sizeSelect.value);
+      start();
+    };
+  }
+  $("backButton").hidden = !screenHistory.length;
+  $("backButton").disabled = pending;
   document.body.classList.toggle("playing", !!session);
   if (session) syncBoard();
   $("updateNotice").hidden = !registration?.waiting || !!session || pending;
@@ -1099,6 +1127,7 @@ async function initialize() {
   }
 }
 
+$("backButton").onclick = goBack;
 $("themeToggle").onclick = () =>
   setOption("dark", !(data.dark ?? systemTheme.matches));
 systemTheme.addEventListener?.("change", applyTheme);
